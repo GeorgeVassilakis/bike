@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ICR50 Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07090b;
+      --surface: #101316;
+      --text: #f3f6f1;
+      --muted: #8c9694;
+      --line: #2a3134;
+      --accent: #45d19e;
+      --accent-2: #7ec8ff;
+      --warn: #f2c94c;
+      --bad: #ff6b6b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 72px 72px,
+        linear-gradient(180deg, rgba(255,255,255,.03) 1px, transparent 1px) 0 0 / 72px 72px,
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 14px 0 18px;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 760;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .status strong {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #071310;
+      border-radius: 4px;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 750;
+      min-height: 36px;
+      padding: 0 14px;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: .55;
+    }
+
+    .track-meta {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .loop-select {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .loop-select label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 750;
+      text-transform: uppercase;
+    }
+
+    select {
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      padding: 0 12px;
+    }
+
+    .track-display {
+      display: grid;
+      grid-template-columns: minmax(360px, 560px) minmax(220px, 1fr);
+      gap: 16px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+    }
+
+    .track-oval {
+      width: 100%;
+      max-height: 180px;
+      min-height: 120px;
+    }
+
+    .track-bed,
+    .track-progress {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 24;
+    }
+
+    .track-bed {
+      stroke: rgba(255, 255, 255, .11);
+    }
+
+    .track-progress {
+      stroke: var(--accent);
+      transition: stroke-dashoffset .28s linear;
+    }
+
+    .track-lane {
+      fill: none;
+      stroke: rgba(255, 255, 255, .18);
+      stroke-width: 2;
+    }
+
+    .track-marker {
+      fill: var(--accent-2);
+      stroke: var(--bg);
+      stroke-width: 5;
+      transition: transform .28s linear;
+    }
+
+    .track-center {
+      fill: rgba(16, 19, 22, .7);
+      stroke: var(--line);
+      stroke-width: 1;
+    }
+
+    .track-readout {
+      min-width: 150px;
+      border-left: 1px solid var(--line);
+      padding-left: 16px;
+    }
+
+    .track-side {
+      display: grid;
+      gap: 16px;
+      justify-items: start;
+    }
+
+    .track-readout .value {
+      font-size: clamp(42px, 5vw, 72px);
+    }
+
+    .cockpit {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr);
+      gap: 22px;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .power-stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 320px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 18px 0;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      text-transform: uppercase;
+    }
+
+    .value {
+      font-size: clamp(42px, 6vw, 74px);
+      line-height: .95;
+      font-weight: 800;
+      letter-spacing: 0;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .power-value {
+      margin-top: 10px;
+    }
+
+    .power-value .value {
+      font-size: clamp(104px, 15vw, 190px);
+      line-height: .82;
+    }
+
+    .power-value .unit {
+      color: var(--accent);
+      font-size: clamp(24px, 3vw, 42px);
+    }
+
+    .unit {
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 650;
+      margin-left: 6px;
+    }
+
+    .session-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--line);
+      margin-top: 20px;
+    }
+
+    .session-item {
+      min-width: 0;
+      padding: 14px 20px 0 0;
+    }
+
+    .session-item + .session-item {
+      border-left: 1px solid var(--line);
+      padding-left: 26px;
+    }
+
+    .telemetry {
+      display: grid;
+      grid-template-rows: repeat(5, minmax(58px, auto));
+      align-self: stretch;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .telemetry .unit {
+      display: inline-block;
+      min-width: 36px;
+      text-align: left;
+    }
+
+    .telemetry-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: center;
+      min-height: 68px;
+      border-bottom: 1px solid var(--line);
+      padding: 8px 0;
+    }
+
+    .telemetry-row:last-child {
+      border-bottom: 0;
+    }
+
+    .telemetry-row .value {
+      font-size: clamp(30px, 4.2vw, 54px);
+      text-align: right;
+    }
+
+    .ok {
+      color: var(--accent);
+    }
+
+    .warn {
+      color: var(--warn);
+    }
+
+    .bad {
+      color: var(--bad);
+    }
+
+    @media (max-width: 820px) {
+      main {
+        width: min(100vw - 28px, 1180px);
+        min-height: auto;
+        display: block;
+        padding-top: 18px;
+      }
+
+      header {
+        align-items: stretch;
+        flex-direction: column;
+        margin-bottom: 24px;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      button {
+        flex: 1 1 auto;
+      }
+
+      .loop-select {
+        align-items: stretch;
+        flex-direction: column;
+        justify-content: flex-start;
+      }
+
+      .track-display {
+        grid-template-columns: 1fr;
+        margin-bottom: 24px;
+      }
+
+      .track-readout {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        padding: 18px 0 0;
+      }
+
+      .cockpit,
+      .session-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .power-stage {
+        min-height: 300px;
+      }
+
+      .session-item + .session-item {
+        border-left: 0;
+        padding-left: 0;
+      }
+
+      .telemetry {
+        margin-top: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>ICR50 Dashboard</h1>
+        <div class="status" id="status">Ready. Open this page in Chrome or Edge, then wake the bike and connect.</div>
+      </div>
+      <div class="actions">
+        <button id="connect">Connect Bike</button>
+        <button class="secondary" id="reset" type="button">Reset Ride</button>
+      </div>
+    </header>
+
+    <section class="track-display" aria-label="Track progress">
+      <svg class="track-oval" viewBox="0 0 640 280" role="img" aria-label="Current loop progress">
+        <rect class="track-center" x="194" y="84" width="252" height="112" rx="56"></rect>
+        <path class="track-lane" d="M 184 44 H 456 A 96 96 0 0 1 456 236 H 184 A 96 96 0 0 1 184 44"></path>
+        <path class="track-lane" d="M 184 76 H 456 A 64 64 0 0 1 456 204 H 184 A 64 64 0 0 1 184 76"></path>
+        <path id="trackPath" class="track-bed" d="M 184 60 H 456 A 80 80 0 0 1 456 220 H 184 A 80 80 0 0 1 184 60"></path>
+        <path id="lapProgress" class="track-progress" d="M 184 60 H 456 A 80 80 0 0 1 456 220 H 184 A 80 80 0 0 1 184 60"></path>
+        <circle id="lapMarker" class="track-marker" cx="184" cy="60" r="12"></circle>
+      </svg>
+      <div class="track-side">
+        <div class="track-meta">Track loops</div>
+        <div class="loop-select">
+          <label for="loopDistance">Loop</label>
+          <select id="loopDistance">
+            <option value="400">400 m</option>
+            <option value="805">0.5 mi</option>
+            <option value="1000">1 km</option>
+            <option value="1609">1 mi</option>
+          </select>
+        </div>
+        <div class="track-readout">
+          <div class="label">Current Lap</div>
+          <div><span class="value" id="currentLap">0</span><span class="unit">%</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cockpit" aria-label="Ride dashboard">
+      <div class="power-stage">
+        <div class="eyebrow">Live Power</div>
+        <div class="power-value"><span class="value" id="watts">--</span><span class="unit">W</span></div>
+        <div class="session-strip">
+          <div class="session-item">
+            <div class="label">Time</div>
+            <div><span class="value" id="time">00:00</span></div>
+          </div>
+          <div class="session-item">
+            <div class="label">Distance</div>
+            <div><span class="value" id="distance">0.00</span><span class="unit">mi</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="telemetry" aria-label="Secondary metrics">
+        <div class="telemetry-row">
+          <div class="label">Est. Speed</div>
+          <div><span class="value" id="speed">--</span><span class="unit">mph</span></div>
+        </div>
+        <div class="telemetry-row">
+          <div class="label">Avg Watts</div>
+          <div><span class="value" id="avgWatts">--</span><span class="unit">W</span></div>
+        </div>
+        <div class="telemetry-row">
+          <div class="label">Resistance</div>
+          <div><span class="value" id="resistance">--</span></div>
+        </div>
+        <div class="telemetry-row">
+          <div class="label">Loops</div>
+          <div><span class="value" id="loops">0</span></div>
+        </div>
+        <div class="telemetry-row">
+          <div class="label">Best Lap</div>
+          <div><span class="value" id="bestLap">--:--</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const FTMS = "00001826-0000-1000-8000-00805f9b34fb";
+    const INDOOR_BIKE_DATA = "00002ad2-0000-1000-8000-00805f9b34fb";
+    const KPH_TO_MPH = 0.6213711922;
+    const M_TO_MI = 0.0006213711922;
+    const VIRTUAL_RIDER_KG = 103;
+    const VIRTUAL_CDA = 0.42;
+    const VIRTUAL_CRR = 0.005;
+    const AIR_DENSITY = 1.225;
+    const GRAVITY = 9.80665;
+
+    const els = {
+      connect: document.getElementById("connect"),
+      reset: document.getElementById("reset"),
+      loopDistance: document.getElementById("loopDistance"),
+      status: document.getElementById("status"),
+      watts: document.getElementById("watts"),
+      avgWatts: document.getElementById("avgWatts"),
+      time: document.getElementById("time"),
+      distance: document.getElementById("distance"),
+      speed: document.getElementById("speed"),
+      resistance: document.getElementById("resistance"),
+      loops: document.getElementById("loops"),
+      bestLap: document.getElementById("bestLap"),
+      currentLap: document.getElementById("currentLap"),
+      trackPath: document.getElementById("trackPath"),
+      lapProgress: document.getElementById("lapProgress"),
+      lapMarker: document.getElementById("lapMarker"),
+    };
+
+    let device = null;
+    let rideStartMs = null;
+    let lastPacketMs = null;
+    let sessionDistanceM = 0;
+    let lastDistanceSpeedKph = null;
+    let directDistanceBaselineM = null;
+    let lastDirectDistanceM = null;
+    let wattSeconds = 0;
+    let wattsElapsedSeconds = 0;
+    let completedLoops = 0;
+    let lapStartMs = null;
+    let bestLapMs = null;
+    let trackPathLength = 0;
+    let timerId = null;
+
+    els.connect.addEventListener("click", connectBike);
+    els.reset.addEventListener("click", resetRide);
+    els.loopDistance.addEventListener("change", resetTrackStats);
+    initTrackVisual();
+
+    if (!("bluetooth" in navigator)) {
+      setStatus("Web Bluetooth is not available. Use Chrome or Edge on macOS.", "bad");
+      els.connect.disabled = true;
+    }
+
+    async function connectBike() {
+      try {
+        els.connect.disabled = true;
+        setStatus("Opening Bluetooth picker...", "warn");
+
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [FTMS] }],
+          optionalServices: [FTMS],
+        });
+        device.addEventListener("gattserverdisconnected", onDisconnected);
+
+        setStatus(`Connecting to ${device.name || "bike"}...`, "warn");
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(FTMS);
+        const characteristic = await service.getCharacteristic(INDOOR_BIKE_DATA);
+
+        await characteristic.startNotifications();
+        characteristic.addEventListener("characteristicvaluechanged", onBikeData);
+
+        setStatus(`Connected to ${device.name || "bike"}. Pedal to stream data.`, "ok");
+        els.connect.textContent = "Connected";
+        startTimer();
+      } catch (error) {
+        console.error(error);
+        setStatus(error && error.message ? error.message : String(error), "bad");
+        els.connect.disabled = false;
+        els.connect.textContent = "Connect Bike";
+      }
+    }
+
+    function onDisconnected() {
+      setStatus("Bike disconnected.", "bad");
+      els.connect.disabled = false;
+      els.connect.textContent = "Connect Bike";
+      stopTimer();
+    }
+
+    function onBikeData(event) {
+      const now = Date.now();
+      if (rideStartMs === null) rideStartMs = now;
+      if (lapStartMs === null) lapStartMs = now;
+      const deltaSeconds = lastPacketMs === null ? 0 : (now - lastPacketMs) / 1000;
+      if (lastPacketMs !== null && lastDistanceSpeedKph !== null) {
+        const hours = deltaSeconds / 3600;
+        sessionDistanceM += lastDistanceSpeedKph * 1000 * hours;
+      }
+      lastPacketMs = now;
+
+      const view = event.target.value;
+      const parsed = parseIndoorBikeData(view);
+
+      if (parsed.watts !== undefined) {
+        els.watts.textContent = Math.round(parsed.watts);
+        updateAverageWatts(parsed.watts, deltaSeconds);
+      }
+
+      const estimatedSpeedKph = getDistanceSpeedKph(parsed);
+      if (estimatedSpeedKph !== null) {
+        lastDistanceSpeedKph = estimatedSpeedKph;
+        els.speed.textContent = (estimatedSpeedKph * KPH_TO_MPH).toFixed(1);
+      } else if (parsed.watts === 0) {
+        lastDistanceSpeedKph = 0;
+        els.speed.textContent = "0.0";
+      }
+      if (parsed.speedKph !== undefined) {
+        parsed.bikeSpeedMph = parsed.speedKph * KPH_TO_MPH;
+      }
+      if (parsed.resistance !== undefined) els.resistance.textContent = parsed.resistance;
+
+      updateLoopStats(now);
+      els.distance.textContent = (sessionDistanceM * M_TO_MI).toFixed(2);
+      updateTrackVisual();
+
+      if (parsed.elapsedSec !== undefined) {
+        els.time.textContent = formatTime(parsed.elapsedSec);
+      } else {
+        updateFallbackTime();
+      }
+    }
+
+    function updateAverageWatts(watts, deltaSeconds) {
+      if (deltaSeconds <= 0) return;
+      wattSeconds += watts * deltaSeconds;
+      wattsElapsedSeconds += deltaSeconds;
+      els.avgWatts.textContent = Math.round(wattSeconds / wattsElapsedSeconds);
+    }
+
+    function updateLoopStats(now) {
+      const loopDistanceM = Number(els.loopDistance.value);
+      const loopsNow = Math.floor(sessionDistanceM / loopDistanceM);
+
+      while (completedLoops < loopsNow) {
+        completedLoops += 1;
+        if (lapStartMs !== null) {
+          const lapMs = now - lapStartMs;
+          if (bestLapMs === null || lapMs < bestLapMs) bestLapMs = lapMs;
+          els.bestLap.textContent = formatDurationMs(bestLapMs);
+        }
+        lapStartMs = now;
+      }
+
+      els.loops.textContent = String(completedLoops);
+    }
+
+    function initTrackVisual() {
+      trackPathLength = els.trackPath.getTotalLength();
+      els.lapProgress.style.strokeDasharray = String(trackPathLength);
+      updateTrackVisual();
+    }
+
+    function updateTrackVisual() {
+      const loopDistanceM = Number(els.loopDistance.value);
+      const lapDistanceM = ((sessionDistanceM % loopDistanceM) + loopDistanceM) % loopDistanceM;
+      const progress = loopDistanceM > 0 ? lapDistanceM / loopDistanceM : 0;
+      const pathDistance = progress * trackPathLength;
+      const point = els.trackPath.getPointAtLength(pathDistance);
+
+      els.lapProgress.style.strokeDashoffset = String(trackPathLength * (1 - progress));
+      els.lapMarker.setAttribute("transform", `translate(${point.x - 184} ${point.y - 60})`);
+      els.currentLap.textContent = String(Math.floor(progress * 100));
+    }
+
+    function getDistanceSpeedKph(parsed) {
+      if (parsed.watts !== undefined && parsed.watts > 0) {
+        return powerToKph(parsed.watts);
+      }
+
+      if (parsed.speedKph !== undefined && parsed.speedKph >= 1.6) {
+        return parsed.speedKph;
+      }
+
+      return null;
+    }
+
+    function powerToKph(watts) {
+      const rolling = VIRTUAL_CRR * VIRTUAL_RIDER_KG * GRAVITY;
+      let low = 0;
+      let high = 20;
+
+      for (let n = 0; n < 30; n += 1) {
+        const mid = (low + high) / 2;
+        const aero = 0.5 * AIR_DENSITY * VIRTUAL_CDA * mid * mid;
+        const modeledWatts = (rolling + aero) * mid;
+        if (modeledWatts < watts) low = mid;
+        else high = mid;
+      }
+
+      return ((low + high) / 2) * 3.6;
+    }
+
+    function updateSessionDistanceFromBike(distanceM) {
+      if (directDistanceBaselineM === null) {
+        directDistanceBaselineM = distanceM;
+        lastDirectDistanceM = distanceM;
+        return;
+      }
+
+      if (distanceM > lastDirectDistanceM) {
+        const directSessionDistanceM = distanceM - directDistanceBaselineM;
+        const jumpM = directSessionDistanceM - sessionDistanceM;
+
+        if (directSessionDistanceM >= 0 && jumpM < 250) {
+          sessionDistanceM = directSessionDistanceM;
+        }
+      }
+
+      lastDirectDistanceM = distanceM;
+    }
+
+    function parseIndoorBikeData(v) {
+      const flags = v.getUint16(0, true);
+      let i = 2;
+      const out = { flags, fields: [] };
+
+      if (!(flags & 0x0001) && hasBytes(v, i, 2)) {
+        out.speedKph = v.getUint16(i, true) / 100;
+        out.fields.push("instantaneousSpeed");
+        i += 2;
+      }
+
+      if (flags & 0x0002) {
+        if (hasBytes(v, i, 2)) out.averageSpeedKph = v.getUint16(i, true) / 100;
+        out.fields.push("averageSpeed");
+        i += 2;
+      }
+
+      if (flags & 0x0004) {
+        if (hasBytes(v, i, 2)) out.cadenceRpm = v.getUint16(i, true) / 2;
+        out.fields.push("instantaneousCadence");
+        i += 2;
+      }
+
+      if (flags & 0x0008) {
+        if (hasBytes(v, i, 2)) out.averageCadenceRpm = v.getUint16(i, true) / 2;
+        out.fields.push("averageCadence");
+        i += 2;
+      }
+
+      if (flags & 0x0010) {
+        if (hasBytes(v, i, 3)) {
+          out.distanceM = v.getUint8(i) | (v.getUint8(i + 1) << 8) | (v.getUint8(i + 2) << 16);
+        }
+        out.fields.push("totalDistance");
+        i += 3;
+      }
+
+      if (flags & 0x0020) {
+        if (hasBytes(v, i, 2)) out.resistance = v.getInt16(i, true);
+        out.fields.push("resistanceLevel");
+        i += 2;
+      }
+
+      if (flags & 0x0040) {
+        if (hasBytes(v, i, 2)) out.watts = v.getInt16(i, true);
+        out.fields.push("instantaneousPower");
+        i += 2;
+      }
+
+      if (flags & 0x0080) {
+        if (hasBytes(v, i, 2)) out.averageWatts = v.getInt16(i, true);
+        out.fields.push("averagePower");
+        i += 2;
+      }
+
+      if (flags & 0x0100) {
+        if (hasBytes(v, i, 5)) {
+          out.totalEnergyKcal = v.getUint16(i, true);
+          out.energyPerHour = v.getUint16(i + 2, true);
+          out.energyPerMinute = v.getUint8(i + 4);
+        }
+        out.fields.push("energy");
+        i += 5;
+      }
+
+      if (flags & 0x0200) {
+        if (hasBytes(v, i, 1)) out.heartRate = v.getUint8(i);
+        out.fields.push("heartRate");
+        i += 1;
+      }
+
+      if (flags & 0x0400) {
+        if (hasBytes(v, i, 1)) out.met = v.getUint8(i) / 10;
+        out.fields.push("metabolicEquivalent");
+        i += 1;
+      }
+
+      if (flags & 0x0800) {
+        if (hasBytes(v, i, 2)) out.elapsedSec = v.getUint16(i, true);
+        out.fields.push("elapsedTime");
+        i += 2;
+      }
+
+      if (flags & 0x1000) {
+        if (hasBytes(v, i, 2)) out.remainingSec = v.getUint16(i, true);
+        out.fields.push("remainingTime");
+        i += 2;
+      }
+
+      out.bytesConsumed = i;
+      out.byteLength = v.byteLength;
+      return out;
+    }
+
+    function hasBytes(view, offset, length) {
+      return offset + length <= view.byteLength;
+    }
+
+    function resetRide() {
+      rideStartMs = Date.now();
+      lastPacketMs = null;
+      sessionDistanceM = 0;
+      lastDistanceSpeedKph = null;
+      directDistanceBaselineM = null;
+      lastDirectDistanceM = null;
+      wattSeconds = 0;
+      wattsElapsedSeconds = 0;
+      completedLoops = 0;
+      lapStartMs = rideStartMs;
+      bestLapMs = null;
+      els.watts.textContent = "--";
+      els.avgWatts.textContent = "--";
+      els.time.textContent = "00:00";
+      els.distance.textContent = "0.00";
+      els.speed.textContent = "--";
+      els.resistance.textContent = "--";
+      els.loops.textContent = "0";
+      els.bestLap.textContent = "--:--";
+      updateTrackVisual();
+      startTimer();
+    }
+
+    function resetTrackStats() {
+      completedLoops = 0;
+      lapStartMs = Date.now();
+      bestLapMs = null;
+      els.loops.textContent = "0";
+      els.bestLap.textContent = "--:--";
+      updateTrackVisual();
+    }
+
+    function startTimer() {
+      if (rideStartMs === null) rideStartMs = Date.now();
+      if (timerId === null) timerId = window.setInterval(updateFallbackTime, 1000);
+    }
+
+    function stopTimer() {
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function updateFallbackTime() {
+      if (rideStartMs === null) return;
+      const sec = Math.floor((Date.now() - rideStartMs) / 1000);
+      els.time.textContent = formatTime(sec);
+    }
+
+    function formatTime(totalSeconds) {
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      if (hours > 0) {
+        return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      }
+      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    function formatDurationMs(durationMs) {
+      return formatTime(Math.round(durationMs / 1000));
+    }
+
+    function setStatus(message, kind) {
+      els.status.innerHTML = `<span class="${kind || ""}">${escapeHtml(message)}</span>`;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+  </script>
+</body>
+</html>
